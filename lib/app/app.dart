@@ -7,12 +7,13 @@ import '../shared/providers/app_providers.dart';
 import '../shared/widgets/widgets.dart';
 import '../features/onboarding/presentation/onboarding_flow.dart';
 import '../features/security/presentation/security_screens.dart';
+import '../features/dashboard/presentation/dashboard_page.dart';
 import '../core/security/auth_controller.dart';
 import '../core/security/auth_store.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_colors.dart';
 
-final routerProvider=Provider((ref)=>GoRouter(initialLocation:'/',routes:[GoRoute(path:'/',builder:(c,s)=>const SplashPage()),GoRoute(path:'/onboarding',builder:(c,s)=>const OnboardingFlowPage()),GoRoute(path:'/security/setup',builder:(c,s)=>const PinSetupPage()),GoRoute(path:'/lock',builder:(c,s)=>const LockPage()),ShellRoute(builder:(c,s,child)=>AppShell(child:child),routes:[GoRoute(path:'/home',builder:(c,s)=>const HomePage()),GoRoute(path:'/transactions',builder:(c,s)=>const TransactionsPage()),GoRoute(path:'/reports',builder:(c,s)=>const ReportsPage()),GoRoute(path:'/settings',builder:(c,s)=>const SettingsPage())]) ]));
+final routerProvider=Provider((ref)=>GoRouter(initialLocation:'/',routes:[GoRoute(path:'/',builder:(c,s)=>const SplashPage()),GoRoute(path:'/onboarding',builder:(c,s)=>const OnboardingFlowPage()),GoRoute(path:'/security/setup',builder:(c,s)=>const PinSetupPage()),GoRoute(path:'/lock',builder:(c,s)=>const LockPage()),ShellRoute(builder:(c,s,child)=>AppShell(child:child),routes:[GoRoute(path:'/home',builder:(c,s)=>const AdvancedHomePage()),GoRoute(path:'/transactions',builder:(c,s)=>const TransactionsPage()),GoRoute(path:'/reports',builder:(c,s)=>const ReportsPage()),GoRoute(path:'/settings',builder:(c,s)=>const SettingsPage())]) ]));
 class KipiApp extends ConsumerWidget { const KipiApp({super.key}); @override Widget build(BuildContext c,WidgetRef ref)=>MaterialApp.router(title:'Kipi Money',theme:AppTheme.light,darkTheme:AppTheme.dark,themeMode:ref.watch(themeModeProvider),locale:ref.watch(localeProvider),supportedLocales:AppLocalizations.supportedLocales,localizationsDelegates:const [AppLocalizations.delegate],routerConfig:ref.watch(routerProvider),builder:(context,child)=>LifecycleGate(child:child??const SizedBox())); }
 class LifecycleGate extends ConsumerStatefulWidget { const LifecycleGate({super.key,required this.child}); final Widget child; @override ConsumerState<LifecycleGate> createState()=>_LifecycleGateState(); }
 class _LifecycleGateState extends ConsumerState<LifecycleGate> with WidgetsBindingObserver { @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);} @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();} @override void didChangeAppLifecycleState(AppLifecycleState state){if(state==AppLifecycleState.paused||state==AppLifecycleState.detached||state==AppLifecycleState.hidden)ref.read(authControllerProvider.notifier).lock();} @override Widget build(c)=>widget.child; }

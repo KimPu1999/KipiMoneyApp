@@ -1,0 +1,7 @@
+import 'dashboard_analytics.dart';
+enum InsightType { noActivity, positiveCashFlow, negativeCashFlow, topCategory }
+class SmartInsight { const SmartInsight(this.id,this.type,this.title,this.description); final String id; final InsightType type; final String title,description; }
+class SmartInsightEngine {
+  const SmartInsightEngine();
+  List<SmartInsight> generate(DashboardSnapshot data,{String currency='MMK'}) { final income=data.incomeByCurrency[currency]??0; final expense=data.expenseByCurrency[currency]??0; if(data.transactionCount==0)return const [SmartInsight('no_activity',InsightType.noActivity,'No activity recorded','Add a transaction when you are ready to start seeing your financial picture.')]; final result=<SmartInsight>[]; if(income>expense)result.add(const SmartInsight('positive_cash_flow',InsightType.positiveCashFlow,'Positive cash flow','Recorded income is higher than recorded expenses for this period.'));if(expense>income)result.add(const SmartInsight('negative_cash_flow',InsightType.negativeCashFlow,'Expenses are higher than income','Review the period breakdown to understand what changed.'));final matching=data.categoryTotals.where((x)=>x.currency==currency).toList();if(matching.isNotEmpty){final top=matching.first;result.add(SmartInsight('top_category_${top.name}',InsightType.topCategory,'Top spending category','${top.name} is the largest recorded expense category for this period.'));}return result; }
+}
