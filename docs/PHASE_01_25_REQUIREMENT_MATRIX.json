@@ -1,0 +1,32 @@
+{
+  "project": "kipi_money",
+  "generatedAt": "2026-12-08",
+  "verificationPolicy": "Source presence is not runtime verification. Missing executables and services are Not Executed or Blocked.",
+  "phases": [
+    {"phase": 1, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib", "pubspec.yaml", "docs/PHASE_01_REPORT.md"], "blockingReason": "Flutter/Dart unavailable; no Android project."},
+    {"phase": 2, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/app/theme", "docs/DESIGN_SYSTEM.md"]},
+    {"phase": 3, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/onboarding", "docs/PHASE_03_REPORT.md"], "blockingReason": "Platform runtime and notification infrastructure absent."},
+    {"phase": 4, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/core/security", "docs/PHASE_04_REPORT.md"], "blockingReason": "PIN exists; biometrics, encrypted SQLite and Android Keystore binding are absent."},
+    {"phase": 5, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/dashboard", "test/dashboard_analytics_test.dart"]},
+    {"phase": 6, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/income", "docs/PHASE_06_REPORT.md"]},
+    {"phase": 7, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/expenses", "docs/PHASE_07_REPORT.md"]},
+    {"phase": 8, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/accounts", "docs/PHASE_08_REPORT.md"], "blockingReason": "Transfer and full wallet lifecycle coverage are incomplete."},
+    {"phase": 9, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/categories", "docs/PHASE_09_REPORT.md"], "blockingReason": "Tags, hierarchy, mappings and bulk operations are absent."},
+    {"phase": 10, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/budgets", "test/budget_test.dart"]},
+    {"phase": 11, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/savings", "test/savings_test.dart"]},
+    {"phase": 12, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/recurring", "test/recurring_test.dart"]},
+    {"phase": 13, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/reports", "test/financial_report_test.dart"]},
+    {"phase": 14, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/calendar", "docs/NOTIFICATION_POLICY.md"], "blockingReason": "In-app calendar exists; platform notifications are absent."},
+    {"phase": 15, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/backup", "lib/features/sync", "docs/PHASE_15_REPORT.md"], "blockingReason": "Integrity snapshot and queue exist; encryption, restore and transport are absent."},
+    {"phase": 16, "status": "Implemented but Unverified", "verification": "Not Executed", "evidence": ["lib/features/settings", "docs/PERSONALIZATION.md"]},
+    {"phase": 17, "status": "Blocked", "verification": "Blocked", "evidence": ["docs/PHASE_17_REPORT.md", "lib/features/sync"], "blockingReason": "No Laravel, PostgreSQL, Sanctum, API transport or cloud service."},
+    {"phase": 18, "status": "Partially Implemented", "verification": "Blocked", "evidence": ["admin-web", "docs/PHASE_18_REPORT.md"], "blockingReason": "React shell exists; admin API, MFA, RBAC and real data service are absent."},
+    {"phase": 19, "status": "Partially Implemented", "verification": "Blocked", "evidence": ["lib/features/subscription", "docs/PHASE_19_REPORT.md"], "blockingReason": "Entitlement policy exists; Android billing, verification and backend are absent."},
+    {"phase": 20, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["docs/PHASE_20_REPORT.md", "lib/core/security", "test"], "blockingReason": "Local remediations exist; runtime security testing and encrypted storage are absent."},
+    {"phase": 21, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/core/database/local_database.dart", "docs/PHASE_21_REPORT.md"], "blockingReason": "Local SQL optimizations exist; no profiling or backend benchmark was possible."},
+    {"phase": 22, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/ai", "docs/PHASE_22_REPORT.md"], "blockingReason": "Offline deterministic insights exist; online AI and UI are absent."},
+    {"phase": 23, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/receipts", "docs/PHASE_23_REPORT.md"], "blockingReason": "Review-only OCR text parser exists; camera, OCR engine and storage are absent."},
+    {"phase": 24, "status": "Partially Implemented", "verification": "Not Executed", "evidence": ["lib/features/family", "docs/PHASE_24_REPORT.md"], "blockingReason": "Domain contracts and split math exist; shared workspaces and server authorization are absent."},
+    {"phase": 25, "status": "Blocked", "verification": "Blocked", "evidence": ["tool/release_readiness.sh", "docs/PHASE_25_REPORT.md"], "blockingReason": "Android, signing, backend, production infrastructure and Play Console setup are absent."}
+  ]
+}
