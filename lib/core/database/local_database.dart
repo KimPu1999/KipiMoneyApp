@@ -9,20 +9,21 @@ class LocalDatabase {
   Future<Database> get database async => _db ??= await _open();
 
   Future<Database> _open() async {
-    final db = await openDatabase(join(await getDatabasesPath(), 'kipi_money.sqlite'), version: 6, onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'), onCreate: (d, _) async {
+    final db = await openDatabase(join(await getDatabasesPath(), 'kipi_money.sqlite'), version: 7, onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'), onCreate: (d, _) async {
       await d.execute('CREATE TABLE profiles(id TEXT PRIMARY KEY, display_name TEXT NOT NULL, default_currency TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
       await d.execute('CREATE TABLE accounts(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, currency_code TEXT NOT NULL, opening_balance_minor INTEGER NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
       await d.execute('CREATE TABLE categories(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, localization_key TEXT, type TEXT NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_system INTEGER NOT NULL DEFAULT 0, is_archived INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
       await d.execute('CREATE TABLE transactions(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, account_id TEXT NOT NULL, destination_account_id TEXT, category_id TEXT, type TEXT NOT NULL, amount_minor INTEGER NOT NULL CHECK(amount_minor > 0), currency_code TEXT NOT NULL, note TEXT, occurred_at INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER, FOREIGN KEY(profile_id) REFERENCES profiles(id), FOREIGN KEY(account_id) REFERENCES accounts(id), FOREIGN KEY(destination_account_id) REFERENCES accounts(id), FOREIGN KEY(category_id) REFERENCES categories(id))');
       await d.execute('CREATE TABLE app_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
       for (final index in ['account_id','profile_id','category_id','occurred_at','type']) { await d.execute('CREATE INDEX idx_transactions_$index ON transactions($index)'); }
+      await _createPerformanceIndexes(d);
       await _seed(d);
       await _createSavingsTables(d);
       await _createRecurringTables(d);
       await _createCalendarTables(d);
       await _createBackupTables(d);
       await _createSyncTables(d);
-    }, onUpgrade: (d, oldVersion, _) async { if (oldVersion < 2) await _createSavingsTables(d); if (oldVersion < 3) await _createRecurringTables(d); if (oldVersion < 4) await _createCalendarTables(d); if (oldVersion < 5) await _createBackupTables(d); if (oldVersion < 6) await _createSyncTables(d); });
+    }, onUpgrade: (d, oldVersion, _) async { if (oldVersion < 2) await _createSavingsTables(d); if (oldVersion < 3) await _createRecurringTables(d); if (oldVersion < 4) await _createCalendarTables(d); if (oldVersion < 5) await _createBackupTables(d); if (oldVersion < 6) await _createSyncTables(d); if (oldVersion < 7) await _createPerformanceIndexes(d); });
     return db;
   }
 
@@ -56,6 +57,11 @@ class LocalDatabase {
     await d.execute('CREATE UNIQUE INDEX idx_sync_operations_profile_id ON sync_operations(profile_id, id)');
     await d.execute('CREATE INDEX idx_sync_operations_queue ON sync_operations(profile_id, status, created_at)');
     await d.execute('CREATE INDEX idx_sync_operations_entity ON sync_operations(profile_id, entity_type, entity_id, status)');
+  }
+
+  static Future<void> _createPerformanceIndexes(DatabaseExecutor d) async {
+    await d.execute('CREATE INDEX IF NOT EXISTS idx_transactions_profile_currency_date ON transactions(profile_id, currency_code, deleted_at, occurred_at)');
+    await d.execute('CREATE INDEX IF NOT EXISTS idx_transactions_profile_account_live ON transactions(profile_id, account_id, deleted_at)');
   }
 
   Future<void> _seed(Database d) async {

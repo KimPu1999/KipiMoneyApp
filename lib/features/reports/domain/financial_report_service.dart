@@ -29,28 +29,16 @@ class FinancialReportService {
     final profiles = await db.query('profiles', limit: 1);
     final profileId = profiles.isEmpty ? '' : profiles.first['id'] as String;
     final range = _range(DateTime.now(), period);
-    final rows = await db.rawQuery('SELECT t.*, c.name AS category_name FROM transactions t LEFT JOIN categories c ON c.id=t.category_id WHERE t.profile_id=? AND t.currency_code=? AND t.deleted_at IS NULL AND t.occurred_at>=? AND t.occurred_at<? ORDER BY t.occurred_at ASC', [profileId, currency, range.$1.millisecondsSinceEpoch, range.$2.millisecondsSinceEpoch]);
-    var income = 0, expenses = 0, refunds = 0;
-    final categoryMap = <String, ReportCategoryRow>{};
-    for (final row in rows) {
-      final amount = row['amount_minor'] as int;
-      final type = row['type'] as String;
-      if (type == 'income') income += amount;
-      if (type == 'expense') { expenses += amount; final name = (row['category_name'] as String?) ?? 'Uncategorized'; final old = categoryMap[name]; categoryMap[name] = ReportCategoryRow(name, (old?.amountMinor ?? 0) + amount, (old?.count ?? 0) + 1); }
-      if (type == 'expense_refund') refunds += amount;
-    }
-    final accounts = await db.query('accounts', where: 'profile_id=? AND currency_code=?', whereArgs: [profileId, currency]);
+    final totals = await db.rawQuery('SELECT type, COALESCE(SUM(amount_minor),0) AS amount, COUNT(*) AS count FROM transactions WHERE profile_id=? AND currency_code=? AND deleted_at IS NULL AND occurred_at>=? AND occurred_at<? GROUP BY type', [profileId, currency, range.$1.millisecondsSinceEpoch, range.$2.millisecondsSinceEpoch]);
+    var income = 0, expenses = 0, refunds = 0, transactionCount = 0;
+    for (final row in totals) { final amount = (row['amount'] as num).toInt(); transactionCount += (row['count'] as num).toInt(); if (row['type'] == 'income') income = amount; if (row['type'] == 'expense') expenses = amount; if (row['type'] == 'expense_refund') refunds = amount; }
+    final categoryRows = await db.rawQuery('SELECT COALESCE(c.name, ?) AS category_name, SUM(t.amount_minor) AS amount, COUNT(*) AS count FROM transactions t LEFT JOIN categories c ON c.id=t.category_id WHERE t.profile_id=? AND t.currency_code=? AND t.deleted_at IS NULL AND t.type=? AND t.occurred_at>=? AND t.occurred_at<? GROUP BY c.name ORDER BY amount DESC', ['Uncategorized', profileId, currency, 'expense', range.$1.millisecondsSinceEpoch, range.$2.millisecondsSinceEpoch]);
+    final categoryMap = {for (final row in categoryRows) row['category_name'] as String: ReportCategoryRow(row['category_name'] as String, (row['amount'] as num).toInt(), (row['count'] as num).toInt())};
+    final accountRows = await db.rawQuery('SELECT a.*, COALESCE(SUM(CASE WHEN t.type IN (?, ?) THEN t.amount_minor WHEN t.type=? THEN -t.amount_minor ELSE 0 END),0) AS movement_minor FROM accounts a LEFT JOIN transactions t ON t.account_id=a.id AND t.profile_id=? AND t.currency_code=? AND t.deleted_at IS NULL WHERE a.profile_id=? AND a.currency_code=? GROUP BY a.id', ['income','expense_refund','expense',profileId,currency,profileId,currency]);
     var balance = 0, assets = 0, liabilities = 0;
-    final allTransactions = await db.query('transactions', where: 'profile_id=? AND currency_code=? AND deleted_at IS NULL', whereArgs: [profileId, currency]);
-    for (final account in accounts) {
-      var value = account['opening_balance_minor'] as int;
-      for (final row in allTransactions.where((t) => t['account_id'] == account['id'])) { if (row['type'] == 'income' || row['type'] == 'expense_refund') value += row['amount_minor'] as int; if (row['type'] == 'expense') value -= row['amount_minor'] as int; }
-      final liability = account['type'] == 'credit_card' || account['type'] == 'other_liability';
-      balance += liability ? -value : value;
-      if (liability) liabilities += value.abs(); else assets += value;
-    }
+    for (final account in accountRows) { final value=(account['opening_balance_minor'] as int)+(account['movement_minor'] as num).toInt(); final liability = account['type'] == 'credit_card' || account['type'] == 'other_liability'; balance += liability ? -value : value; if (liability) liabilities += value.abs(); else assets += value; }
     final categories = categoryMap.values.toList()..sort((a, b) => b.amountMinor.compareTo(a.amountMinor));
-    return FinancialReport(currency: currency, period: period, start: range.$1, end: range.$2, incomeMinor: income, expenseMinor: expenses, refundMinor: refunds, balanceMinor: balance, assetMinor: assets, liabilityMinor: liabilities, transactionCount: rows.length, categories: categories);
+    return FinancialReport(currency: currency, period: period, start: range.$1, end: range.$2, incomeMinor: income, expenseMinor: expenses, refundMinor: refunds, balanceMinor: balance, assetMinor: assets, liabilityMinor: liabilities, transactionCount: transactionCount, categories: categories);
   }
 
   String csv(FinancialReport report) {

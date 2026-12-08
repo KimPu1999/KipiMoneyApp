@@ -16,7 +16,7 @@ class BackupHistoryItem { const BackupHistoryItem({required this.id, required th
 class BackupService {
   const BackupService(this.database);
   final LocalDatabase database;
-  static const schemaVersion = 6;
+  static const schemaVersion = 7;
   static const magic = 'KIPI-MONEY-BACKUP';
   static const formatVersion = 1;
   static const _tables = ['profiles', 'accounts', 'categories', 'transactions', 'app_settings', 'saving_goals', 'saving_goal_events', 'recurring_plans', 'recurring_occurrences', 'custom_financial_events'];
