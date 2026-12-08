@@ -3,8 +3,39 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 class LocalDatabase {
-  LocalDatabase._(); static final instance = LocalDatabase._(); Database? _db;
+  LocalDatabase._();
+  static final instance = LocalDatabase._();
+  Database? _db;
   Future<Database> get database async => _db ??= await _open();
-  Future<Database> _open() async { final db = await openDatabase(join(await getDatabasesPath(), 'kipi_money.sqlite'), version: 1, onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'), onCreate: (d, _) async { await d.execute('CREATE TABLE profiles(id TEXT PRIMARY KEY, display_name TEXT NOT NULL, default_currency TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)'); await d.execute('CREATE TABLE accounts(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, currency_code TEXT NOT NULL, opening_balance_minor INTEGER NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id))'); await d.execute('CREATE TABLE categories(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, localization_key TEXT, type TEXT NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_system INTEGER NOT NULL DEFAULT 0, is_archived INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(profile_id) REFERENCES profiles(id))'); await d.execute('CREATE TABLE transactions(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, account_id TEXT NOT NULL, destination_account_id TEXT, category_id TEXT, type TEXT NOT NULL, amount_minor INTEGER NOT NULL CHECK(amount_minor > 0), currency_code TEXT NOT NULL, note TEXT, occurred_at INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER, FOREIGN KEY(profile_id) REFERENCES profiles(id), FOREIGN KEY(account_id) REFERENCES accounts(id), FOREIGN KEY(destination_account_id) REFERENCES accounts(id), FOREIGN KEY(category_id) REFERENCES categories(id))'); await d.execute('CREATE TABLE app_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)'); for (final index in ['account_id','profile_id','category_id','occurred_at','type']) { await d.execute('CREATE INDEX idx_transactions_$index ON transactions($index)'); } await _seed(d); }); return db; }
-  Future<void> _seed(Database d) async { final now = DateTime.now().millisecondsSinceEpoch; final profile = const Uuid().v4(); await d.insert('profiles', {'id':profile,'display_name':'Kipi User','default_currency':'MMK','created_at':now,'updated_at':now}); await d.insert('accounts', {'id':const Uuid().v4(),'profile_id':profile,'name':'Cash','type':'cash','currency_code':'MMK','opening_balance_minor':0,'icon_key':'wallet','color_key':'primary','created_at':now,'updated_at':now}); final names = ['Salary','Business','Freelance','Bonus','Gift','Other Income','Food and Drinks','Transportation','Shopping','Housing','Utilities','Healthcare','Education','Entertainment','Family','Travel','Other Expenses']; for (var i=0; i<names.length; i++) { await d.insert('categories', {'id':const Uuid().v4(),'profile_id':profile,'name':names[i],'localization_key':names[i].toLowerCase().replaceAll(' ', '_'),'type':i<6?'income':'expense','icon_key':'category','color_key':i<6?'income':'expense','is_system':1,'is_archived':0}); } }
+
+  Future<Database> _open() async {
+    final db = await openDatabase(join(await getDatabasesPath(), 'kipi_money.sqlite'), version: 2, onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'), onCreate: (d, _) async {
+      await d.execute('CREATE TABLE profiles(id TEXT PRIMARY KEY, display_name TEXT NOT NULL, default_currency TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
+      await d.execute('CREATE TABLE accounts(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, currency_code TEXT NOT NULL, opening_balance_minor INTEGER NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
+      await d.execute('CREATE TABLE categories(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, localization_key TEXT, type TEXT NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_system INTEGER NOT NULL DEFAULT 0, is_archived INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
+      await d.execute('CREATE TABLE transactions(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, account_id TEXT NOT NULL, destination_account_id TEXT, category_id TEXT, type TEXT NOT NULL, amount_minor INTEGER NOT NULL CHECK(amount_minor > 0), currency_code TEXT NOT NULL, note TEXT, occurred_at INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER, FOREIGN KEY(profile_id) REFERENCES profiles(id), FOREIGN KEY(account_id) REFERENCES accounts(id), FOREIGN KEY(destination_account_id) REFERENCES accounts(id), FOREIGN KEY(category_id) REFERENCES categories(id))');
+      await d.execute('CREATE TABLE app_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
+      for (final index in ['account_id','profile_id','category_id','occurred_at','type']) { await d.execute('CREATE INDEX idx_transactions_$index ON transactions($index)'); }
+      await _seed(d);
+      await _createSavingsTables(d);
+    }, onUpgrade: (d, oldVersion, _) async { if (oldVersion < 2) await _createSavingsTables(d); });
+    return db;
+  }
+
+  static Future<void> _createSavingsTables(DatabaseExecutor d) async {
+    await d.execute('CREATE TABLE saving_goals(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT, goal_type TEXT NOT NULL, currency_code TEXT NOT NULL, target_amount_minor INTEGER NOT NULL CHECK(target_amount_minor > 0), target_date INTEGER, priority TEXT NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, status TEXT NOT NULL, completed_at INTEGER, archived_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
+    await d.execute('CREATE TABLE saving_goal_events(id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, profile_id TEXT NOT NULL, goal_id TEXT NOT NULL, account_id TEXT NOT NULL, event_type TEXT NOT NULL, amount_minor INTEGER NOT NULL CHECK(amount_minor > 0), currency_code TEXT NOT NULL, note TEXT, occurred_at INTEGER NOT NULL, deleted_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id), FOREIGN KEY(goal_id) REFERENCES saving_goals(id), FOREIGN KEY(account_id) REFERENCES accounts(id))');
+    await d.execute('CREATE INDEX idx_saving_goals_profile ON saving_goals(profile_id, status)');
+    await d.execute('CREATE INDEX idx_saving_events_goal ON saving_goal_events(goal_id, deleted_at, occurred_at)');
+    await d.execute('CREATE INDEX idx_saving_events_account ON saving_goal_events(account_id, deleted_at)');
+  }
+
+  Future<void> _seed(Database d) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final profile = const Uuid().v4();
+    await d.insert('profiles', {'id': profile, 'display_name': 'Kipi User', 'default_currency': 'MMK', 'created_at': now, 'updated_at': now});
+    await d.insert('accounts', {'id': const Uuid().v4(), 'profile_id': profile, 'name': 'Cash', 'type': 'cash', 'currency_code': 'MMK', 'opening_balance_minor': 0, 'icon_key': 'wallet', 'color_key': 'primary', 'is_archived': 0, 'created_at': now, 'updated_at': now});
+    final names = ['Salary','Business','Freelance','Bonus','Gift','Other Income','Food and Drinks','Transportation','Shopping','Housing','Utilities','Healthcare','Education','Entertainment','Family','Travel','Other Expenses'];
+    for (var i = 0; i < names.length; i++) { await d.insert('categories', {'id': const Uuid().v4(), 'profile_id': profile, 'name': names[i], 'localization_key': names[i].toLowerCase().replaceAll(' ', '_'), 'type': i < 6 ? 'income' : 'expense', 'icon_key': 'category', 'color_key': i < 6 ? 'income' : 'expense', 'is_system': 1, 'is_archived': 0}); }
+  }
 }
