@@ -16,6 +16,7 @@ class BackupHistoryItem { const BackupHistoryItem({required this.id, required th
 class BackupService {
   const BackupService(this.database);
   final LocalDatabase database;
+  static const schemaVersion = 6;
   static const magic = 'KIPI-MONEY-BACKUP';
   static const formatVersion = 1;
   static const _tables = ['profiles', 'accounts', 'categories', 'transactions', 'app_settings', 'saving_goals', 'saving_goal_events', 'recurring_plans', 'recurring_occurrences', 'custom_financial_events'];
@@ -30,7 +31,7 @@ class BackupService {
       final canonical = jsonEncode(data);
       final digest = sha256.convert(utf8.encode(canonical)).toString();
       final created = DateTime.now(); final id = created.microsecondsSinceEpoch.toString();
-      final envelope = jsonEncode({'magic': magic, 'formatVersion': formatVersion, 'schemaVersion': 5, 'createdAt': created.toUtc().toIso8601String(), 'scope': scope, 'digest': digest, 'recordCount': count, 'attachmentCount': 0, 'data': data});
+      final envelope = jsonEncode({'magic': magic, 'formatVersion': formatVersion, 'schemaVersion': schemaVersion, 'createdAt': created.toUtc().toIso8601String(), 'scope': scope, 'digest': digest, 'recordCount': count, 'attachmentCount': 0, 'data': data});
       final backup = BackupSnapshot(id: id, createdAt: created, scope: scope, payload: envelope, digest: digest, recordCount: count, attachmentCount: 0);
       await txn.insert('backup_history', {'id': id, 'profile_id': profiles.first['id'], 'created_at': created.millisecondsSinceEpoch, 'format_version': formatVersion, 'scope': scope, 'record_count': count, 'attachment_count': 0, 'digest': digest, 'verification_status': 'verified', 'storage_status': 'generated'});
       return backup;
@@ -40,7 +41,7 @@ class BackupService {
   BackupVerification verify(String payload) {
     try {
       final envelope = jsonDecode(payload);
-      if (envelope is! Map || envelope['magic'] != magic || envelope['formatVersion'] != formatVersion || envelope['schemaVersion'] != 5 || envelope['data'] is! Map) return const BackupVerification(valid: false, message: 'Unsupported backup format', recordCount: 0, digest: '');
+      if (envelope is! Map || envelope['magic'] != magic || envelope['formatVersion'] != formatVersion || envelope['schemaVersion'] != schemaVersion || envelope['data'] is! Map) return const BackupVerification(valid: false, message: 'Unsupported backup format', recordCount: 0, digest: '');
       final data = envelope['data'] as Map;
       if (!_tables.every(data.containsKey)) return const BackupVerification(valid: false, message: 'Backup manifest is incomplete', recordCount: 0, digest: '');
       final digest = sha256.convert(utf8.encode(jsonEncode(data))).toString();
