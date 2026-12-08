@@ -1,0 +1,40 @@
+openapi: 3.0.3
+info:
+  title: Kipi Money Administrative API
+  version: 1.0.0
+  description: Contract boundary for the authenticated administrator web client.
+servers:
+  - url: /api/admin/v1
+security:
+  - adminSession: []
+paths:
+  /overview:
+    get:
+      summary: Read operational overview
+      operationId: getAdminOverview
+      responses:
+        '200':
+          description: Server-reported operational counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '401': { description: Administrator authentication required }
+        '403': { description: Permission denied }
+        '429': { description: Rate limited }
+components:
+  securitySchemes:
+    adminSession:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  schemas:
+    Overview:
+      type: object
+      required: [users, activeDevices, pendingSyncOperations, openConflicts, generatedAt]
+      properties:
+        users: { type: integer, minimum: 0 }
+        activeDevices: { type: integer, minimum: 0 }
+        pendingSyncOperations: { type: integer, minimum: 0 }
+        openConflicts: { type: integer, minimum: 0 }
+        generatedAt: { type: string, format: date-time }
