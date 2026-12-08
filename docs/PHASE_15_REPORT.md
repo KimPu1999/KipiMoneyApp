@@ -4,6 +4,7 @@
 
 - Added database version 5 migration with `backup_history`.
 - Added versioned logical snapshot generation across the current financial tables.
+- Added a single SQLite transaction boundary for snapshot reads and backup-history metadata.
 - Added SHA-256 digest generation and tamper/version verification.
 - Added backup history records with scope, counts, digest, and verification/storage status.
 - Added Backup & Restore workspace and `/backup` route.

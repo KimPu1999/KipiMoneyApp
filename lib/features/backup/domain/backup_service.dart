@@ -22,24 +22,27 @@ class BackupService {
 
   Future<BackupSnapshot> createLogicalSnapshot({String scope = 'full-financial'}) async {
     final db = await database.database;
-    final profiles = await db.query('profiles', limit: 1);
-    if (profiles.isEmpty) throw StateError('Profile unavailable');
-    final data = <String, dynamic>{}; var count = 0;
-    for (final table in _tables) { final rows = await db.query(table); data[table] = rows; count += rows.length; }
-    final canonical = jsonEncode(data);
-    final digest = sha256.convert(utf8.encode(canonical)).toString();
-    final created = DateTime.now(); final id = created.microsecondsSinceEpoch.toString();
-    final envelope = jsonEncode({'magic': magic, 'formatVersion': formatVersion, 'createdAt': created.toUtc().toIso8601String(), 'scope': scope, 'digest': digest, 'recordCount': count, 'attachmentCount': 0, 'data': data});
-    final backup = BackupSnapshot(id: id, createdAt: created, scope: scope, payload: envelope, digest: digest, recordCount: count, attachmentCount: 0);
-    await db.insert('backup_history', {'id': id, 'profile_id': profiles.first['id'], 'created_at': created.millisecondsSinceEpoch, 'format_version': formatVersion, 'scope': scope, 'record_count': count, 'attachment_count': 0, 'digest': digest, 'verification_status': 'verified', 'storage_status': 'generated'},);
-    return backup;
+    return db.transaction((txn) async {
+      final profiles = await txn.query('profiles', limit: 1);
+      if (profiles.isEmpty) throw StateError('Profile unavailable');
+      final data = <String, dynamic>{}; var count = 0;
+      for (final table in _tables) { final rows = await txn.query(table); data[table] = rows; count += rows.length; }
+      final canonical = jsonEncode(data);
+      final digest = sha256.convert(utf8.encode(canonical)).toString();
+      final created = DateTime.now(); final id = created.microsecondsSinceEpoch.toString();
+      final envelope = jsonEncode({'magic': magic, 'formatVersion': formatVersion, 'schemaVersion': 5, 'createdAt': created.toUtc().toIso8601String(), 'scope': scope, 'digest': digest, 'recordCount': count, 'attachmentCount': 0, 'data': data});
+      final backup = BackupSnapshot(id: id, createdAt: created, scope: scope, payload: envelope, digest: digest, recordCount: count, attachmentCount: 0);
+      await txn.insert('backup_history', {'id': id, 'profile_id': profiles.first['id'], 'created_at': created.millisecondsSinceEpoch, 'format_version': formatVersion, 'scope': scope, 'record_count': count, 'attachment_count': 0, 'digest': digest, 'verification_status': 'verified', 'storage_status': 'generated'});
+      return backup;
+    });
   }
 
   BackupVerification verify(String payload) {
     try {
       final envelope = jsonDecode(payload);
-      if (envelope is! Map || envelope['magic'] != magic || envelope['formatVersion'] != formatVersion || envelope['data'] is! Map) return const BackupVerification(valid: false, message: 'Unsupported backup format', recordCount: 0, digest: '');
+      if (envelope is! Map || envelope['magic'] != magic || envelope['formatVersion'] != formatVersion || envelope['schemaVersion'] != 5 || envelope['data'] is! Map) return const BackupVerification(valid: false, message: 'Unsupported backup format', recordCount: 0, digest: '');
       final data = envelope['data'] as Map;
+      if (!_tables.every(data.containsKey)) return const BackupVerification(valid: false, message: 'Backup manifest is incomplete', recordCount: 0, digest: '');
       final digest = sha256.convert(utf8.encode(jsonEncode(data))).toString();
       final expected = envelope['digest'] as String?;
       if (expected == null || expected != digest) return BackupVerification(valid: false, message: 'Backup integrity check failed', recordCount: 0, digest: digest);
