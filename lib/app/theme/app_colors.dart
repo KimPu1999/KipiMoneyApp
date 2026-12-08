@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class AppColors { static const primary=Color(0xff6554D9), secondary=Color(0xff8B5CF6), accent=Color(0xffA78BFA), income=Color(0xff16A34A), expense=Color(0xffEF4444), warning=Color(0xffF59E0B), info=Color(0xff2563EB), lightBackground=Color(0xffF8FAFC), lightSurface=Colors.white, lightText=Color(0xff172033), lightMuted=Color(0xff64748B), lightBorder=Color(0xffE2E8F0), darkBackground=Color(0xff0F172A), darkSurface=Color(0xff1E293B), darkElevated=Color(0xff334155), darkText=Color(0xffF1F5F9), darkMuted=Color(0xff94A3B8); }

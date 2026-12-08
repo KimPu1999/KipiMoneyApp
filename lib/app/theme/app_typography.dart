@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class AppTypography { static TextTheme textTheme(Color text, Color muted)=>TextTheme(displaySmall:TextStyle(fontSize:36,fontWeight:FontWeight.w800,color:text,height:1.1),headlineMedium:TextStyle(fontSize:28,fontWeight:FontWeight.w700,color:text),titleLarge:TextStyle(fontSize:18,fontWeight:FontWeight.w700,color:text),bodyLarge:TextStyle(fontSize:16,color:text,height:1.45),bodyMedium:TextStyle(fontSize:14,color:muted,height:1.4),labelLarge:TextStyle(fontSize:14,fontWeight:FontWeight.w700,color:text)); }
