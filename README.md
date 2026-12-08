@@ -11,3 +11,5 @@ Install Flutter 3.24.x and a compatible Android SDK, then run `flutter pub get`,
 The app seeds one local MMK Cash account and system categories once. Financial values are stored as integer minor units; MMK has zero fractional digits and other supported currencies use two. SQLite is the authoritative local store. Encryption, cloud backup, biometrics and bank connectivity are not implemented in this phase.
 
 Design documentation is in `docs/DESIGN_SYSTEM.md`, `docs/COMPONENT_CATALOG.md`, `docs/ACCESSIBILITY.md` and `docs/PHASE_02_REPORT.md`. Branding SVGs are in `assets/branding/`.
+
+Phase 04 adds a local PIN gate and cooldown policy. Read `docs/PHASE_04_REPORT.md`, `docs/SECURITY_ARCHITECTURE.md` and `docs/ENCRYPTION.md`: SQLite encryption, biometrics and recovery are not enabled yet and must not be inferred from the PIN feature.
