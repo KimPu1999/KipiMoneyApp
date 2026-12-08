@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Kipi Money Billing API
+  version: 1.0.0
+  description: Contract boundary for server-verified Google Play billing.
+servers:
+  - url: /api/v1
+security:
+  - sanctum: []
+paths:
+  /billing/catalog:
+    get:
+      summary: Read the server billing catalog
+      responses:
+        '200': { description: Store mappings and active plan versions }
+        '401': { description: Authentication required }
+  /billing/google-play/verify:
+    post:
+      summary: Verify a Google Play purchase server-side
+      description: The server validates the token with Google Play and derives entitlement state. Clients must not submit price or expiry claims.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientOperationId, productId, purchaseToken]
+              properties:
+                clientOperationId: { type: string, format: uuid }
+                productId: { type: string }
+                purchaseToken: { type: string, writeOnly: true }
+      responses:
+        '202': { description: Verification accepted or pending }
+        '400': { description: Invalid request }
+        '401': { description: Authentication required }
+        '409': { description: Purchase already belongs to another account }
+        '422': { description: Purchase rejected by verification }
+  /billing/entitlements:
+    get:
+      summary: Read the authenticated entitlement snapshot
+      responses:
+        '200': { description: Server-issued entitlement state }
+        '401': { description: Authentication required }
+components:
+  securitySchemes:
+    sanctum:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
