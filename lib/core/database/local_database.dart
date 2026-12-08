@@ -9,7 +9,7 @@ class LocalDatabase {
   Future<Database> get database async => _db ??= await _open();
 
   Future<Database> _open() async {
-    final db = await openDatabase(join(await getDatabasesPath(), 'kipi_money.sqlite'), version: 4, onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'), onCreate: (d, _) async {
+    final db = await openDatabase(join(await getDatabasesPath(), 'kipi_money.sqlite'), version: 5, onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'), onCreate: (d, _) async {
       await d.execute('CREATE TABLE profiles(id TEXT PRIMARY KEY, display_name TEXT NOT NULL, default_currency TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
       await d.execute('CREATE TABLE accounts(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, currency_code TEXT NOT NULL, opening_balance_minor INTEGER NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
       await d.execute('CREATE TABLE categories(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, name TEXT NOT NULL, localization_key TEXT, type TEXT NOT NULL, icon_key TEXT NOT NULL, color_key TEXT NOT NULL, is_system INTEGER NOT NULL DEFAULT 0, is_archived INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
@@ -20,7 +20,8 @@ class LocalDatabase {
       await _createSavingsTables(d);
       await _createRecurringTables(d);
       await _createCalendarTables(d);
-    }, onUpgrade: (d, oldVersion, _) async { if (oldVersion < 2) await _createSavingsTables(d); if (oldVersion < 3) await _createRecurringTables(d); if (oldVersion < 4) await _createCalendarTables(d); });
+      await _createBackupTables(d);
+    }, onUpgrade: (d, oldVersion, _) async { if (oldVersion < 2) await _createSavingsTables(d); if (oldVersion < 3) await _createRecurringTables(d); if (oldVersion < 4) await _createCalendarTables(d); if (oldVersion < 5) await _createBackupTables(d); });
     return db;
   }
 
@@ -42,6 +43,11 @@ class LocalDatabase {
   static Future<void> _createCalendarTables(DatabaseExecutor d) async {
     await d.execute('CREATE TABLE custom_financial_events(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, title TEXT NOT NULL, event_type TEXT NOT NULL, event_date INTEGER NOT NULL, expected_amount_minor INTEGER, currency_code TEXT, note TEXT, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
     await d.execute('CREATE INDEX idx_custom_financial_events_profile_date ON custom_financial_events(profile_id, event_date, status)');
+  }
+
+  static Future<void> _createBackupTables(DatabaseExecutor d) async {
+    await d.execute('CREATE TABLE backup_history(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL, scope TEXT NOT NULL, record_count INTEGER NOT NULL, attachment_count INTEGER NOT NULL, digest TEXT NOT NULL, verification_status TEXT NOT NULL, storage_status TEXT NOT NULL, FOREIGN KEY(profile_id) REFERENCES profiles(id))');
+    await d.execute('CREATE INDEX idx_backup_history_profile_date ON backup_history(profile_id, created_at DESC)');
   }
 
   Future<void> _seed(Database d) async {
